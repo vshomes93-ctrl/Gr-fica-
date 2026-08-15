@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#B23A2E" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Gráfica" />
+<title>Gráfica — Operação</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" href="./icon-192.png" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFDF8; }
+  #root { min-height: 100vh; }
+  #boot-error {
+    display: none; padding: 20px; font-family: -apple-system, sans-serif;
+    color: #B23A2E; background: #FFF6E5; margin: 16px; border-radius: 10px;
+    border: 1px solid #B23A2E;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="boot-error"></div>
+
+<!-- ===== Polyfill: window.storage -> localStorage do navegador ===== -->
+<script>
+  (function () {
+    var NS = "grafica-app:";
+
+    function keyFor(key, shared) {
+      return NS + (shared ? "shared:" : "priv:") + key;
+    }
+
+    window.storage = {
+      get: function (key, shared) {
+        return new Promise(function (resolve) {
+          try {
+            var raw = window.localStorage.getItem(keyFor(key, !!shared));
+            if (raw === null) { resolve(null); return; }
+            resolve({ key: key, value: raw, shared: !!shared });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+      set: function (key, value, shared) {
+        return new Promise(function (resolve, reject) {
+          try {
+            window.localStorage.setItem(keyFor(key, !!shared), value);
+            resolve({ key: key, value: value, shared: !!shared });
+          } catch (e) {
+            reject(e);
+          }
+        });
+      },
+      delete: function (key, shared) {
+        return new Promise(function (resolve) {
+          try {
+            window.localStorage.removeItem(keyFor(key, !!shared));
+            resolve({ key: key, deleted: true, shared: !!shared });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+      list: function (prefix, shared) {
+        return new Promise(function (resolve) {
+          try {
+            var full = keyFor(prefix || "", !!shared);
+            var keys = [];
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var k = window.localStorage.key(i);
+              if (k.indexOf(full) === 0) {
+                keys.push(k.slice((NS + (shared ? "shared:" : "priv:")).length));
+              }
+            }
+            resolve({ keys: keys, prefix: prefix, shared: !!shared });
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+    };
+  })();
+</script>
+
+<!-- ===== React + libs via CDN (ESM) ===== -->
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react"
+  }
+}
+</script>
+
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel" data-type="module" data-presets="react" src="./app.jsx"></script>
+
+<script>
+  window.addEventListener("error", function (e) {
+    var box = document.getElementById("boot-error");
+    box.style.display = "block";
+    box.textContent = "Não consegui carregar o app. Verifique sua conexão e tente novamente. (" + (e.message || "erro desconhecido") + ")";
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
